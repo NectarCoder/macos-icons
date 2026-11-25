@@ -1,0 +1,3 @@
+These template ICNS files (`Dark Icon Shadow Template.icns`) and (`Light Icon Shadow Template.icns`) are from custom Ghostty icons that have the shadow baked in, so use accordingly as desired.  
+
+Please note that to obtain the highest resolution icon you need to derive the first icon in the ICNS (an ICNS files is basically an array of icons of many resolutions, with each succeeding icon being of less quality than the predecessor icon).
