@@ -1,11 +1,12 @@
 {
-  "fill" : "system-light",
+  "fill" : "automatic",
   "groups" : [
     {
       "layers" : [
         {
           "image-name" : "filezilla.png",
           "name" : "filezilla",
+          "opacity" : 0.87,
           "position" : {
             "scale" : 0.87,
             "translation-in-points" : [
