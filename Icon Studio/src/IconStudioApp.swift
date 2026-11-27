@@ -700,6 +700,53 @@ struct SubtleDivider: View {
     }
 }
 
+struct SegmentedPillPicker<Option: Hashable & Identifiable>: View {
+    let options: [Option]
+    @Binding var selection: Option
+    let title: (Option) -> String
+    var compact: Bool = false
+
+    var body: some View {
+        HStack(spacing: compact ? 1 : 2) {
+            ForEach(options) { option in
+                let isSelected = (selection == option)
+                Button {
+                    selection = option
+                } label: {
+                    Text(title(option))
+                        .font(.system(size: compact ? 11.5 : 12, weight: .medium))
+                        .foregroundStyle(isSelected ? Color.primary : Color.secondary)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .padding(.horizontal, compact ? 7 : 10)
+                        .padding(.vertical, 4)
+                        .background {
+                            if isSelected {
+                                Capsule()
+                                    .fill(Color(nsColor: .controlBackgroundColor))
+                                    .shadow(color: .black.opacity(0.12), radius: 1.5, y: 0.5)
+                                    .overlay(
+                                        Capsule()
+                                            .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
+                                    )
+                            }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(compact ? 2 : 3)
+        .background(Color.primary.opacity(0.07), in: Capsule())
+        .overlay(
+            Capsule()
+                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
+        )
+        .fixedSize(horizontal: true, vertical: true)
+        .animation(.easeInOut(duration: 0.14), value: selection)
+    }
+}
+
 struct CheckerboardView: View {
     var squareSize: CGFloat = 12
     var body: some View {
@@ -767,20 +814,23 @@ struct ContentView: View {
         HStack(spacing: 0) {
             queueSidebar
                 .frame(width: 248)
+                .clipped()
 
             SubtleDivider(vertical: true)
 
             previewStage
                 .frame(minWidth: 440, maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
 
             SubtleDivider(vertical: true)
 
             inspectorSidebar
                 .frame(width: 304)
+                .clipped()
         }
         .background(WindowVibrancyView(material: .underWindowBackground, blendingMode: .behindWindow))
         .ignoresSafeArea(.container, edges: .top)
-        .frame(minWidth: 992, minHeight: 650)
+        .frame(minWidth: 994, minHeight: 650)
         .overlay {
             if vm.isDropTargeted {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -906,31 +956,7 @@ struct ContentView: View {
     private var previewStage: some View {
         VStack(spacing: 0) {
             // Top Preview Controls Bar (unified translucent titlebar area)
-            HStack(spacing: 12) {
-                Picker("View", selection: $vm.previewMode) {
-                    ForEach(PreviewMode.allCases) { mode in
-                        Text(mode.rawValue).tag(mode)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(maxWidth: 215)
-
-                Spacer()
-
-                Picker("Backdrop", selection: $vm.backdrop) {
-                    ForEach(PreviewBackdrop.allCases) { bg in
-                        Text(bg.rawValue).tag(bg)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(maxWidth: 270)
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 14)
-            .padding(.bottom, 12)
-            .background(WindowVibrancyView(material: .headerView, blendingMode: .behindWindow))
+            previewTopBar
 
             SubtleDivider()
 
@@ -1056,6 +1082,94 @@ struct ContentView: View {
             .padding(.vertical, 10)
             .background(WindowVibrancyView(material: .headerView, blendingMode: .behindWindow))
         }
+    }
+
+    private var previewTopBar: some View {
+        ViewThatFits(in: .horizontal) {
+            // Spacious layout for normal/wide windows
+            HStack(spacing: 12) {
+                SegmentedPillPicker(
+                    options: PreviewMode.allCases,
+                    selection: $vm.previewMode,
+                    title: { $0.rawValue },
+                    compact: false
+                )
+
+                Spacer(minLength: 8)
+
+                SegmentedPillPicker(
+                    options: PreviewBackdrop.allCases,
+                    selection: $vm.backdrop,
+                    title: { $0.rawValue },
+                    compact: false
+                )
+            }
+            .padding(.horizontal, 16)
+
+            // Compact layout for smaller window widths
+            HStack(spacing: 8) {
+                SegmentedPillPicker(
+                    options: PreviewMode.allCases,
+                    selection: $vm.previewMode,
+                    title: { $0.rawValue },
+                    compact: true
+                )
+
+                Spacer(minLength: 6)
+
+                SegmentedPillPicker(
+                    options: PreviewBackdrop.allCases,
+                    selection: $vm.backdrop,
+                    title: { $0.rawValue },
+                    compact: true
+                )
+            }
+            .padding(.horizontal, 12)
+
+            // Ultra-narrow fallback: collapse backdrop into a menu so controls never overflow
+            HStack(spacing: 8) {
+                SegmentedPillPicker(
+                    options: PreviewMode.allCases,
+                    selection: $vm.previewMode,
+                    title: { $0.rawValue },
+                    compact: true
+                )
+
+                Spacer(minLength: 6)
+
+                Menu {
+                    ForEach(PreviewBackdrop.allCases) { bg in
+                        Button {
+                            vm.backdrop = bg
+                        } label: {
+                            if vm.backdrop == bg {
+                                Label(bg.rawValue, systemImage: "checkmark")
+                            } else {
+                                Text(bg.rawValue)
+                            }
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "rectangle.on.rectangle")
+                            .font(.caption)
+                        Text(vm.backdrop.rawValue)
+                            .font(.system(size: 11.5, weight: .medium))
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Color.primary.opacity(0.07), in: Capsule())
+                    .overlay(Capsule().strokeBorder(Color.primary.opacity(0.09), lineWidth: 0.5))
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+            }
+            .padding(.horizontal, 12)
+        }
+        .padding(.top, 14)
+        .padding(.bottom, 12)
+        .frame(maxWidth: .infinity)
+        .background(WindowVibrancyView(material: .headerView, blendingMode: .behindWindow))
     }
 
     private func singleResultPreview(result: CompositeResult) -> some View {
@@ -1589,7 +1703,7 @@ final class IconStudioAppDelegate: NSObject, NSApplicationDelegate, NSWindowDele
         win.isOpaque = false
         win.backgroundColor = .clear
         win.toolbarStyle = .unified
-        win.minSize = NSSize(width: 992, height: 650)
+        win.minSize = NSSize(width: 994, height: 650)
         win.contentViewController = hosting
         win.delegate = self
         win.center()

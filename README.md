@@ -18,8 +18,8 @@ Launch the native macOS GUI app (compiles automatically on first run into `Icon 
 
 Or double-click `Icon Studio/build/Icon Studio.app` in Finder (you can also copy it to `/Applications` or drag it to your Dock — it bundles fallback copies of `_templates/` so it works completely standalone).
 
-**What you can do in Icon Studio:**
-- Translucent macOS Liquid Glass window & sidebars that pick up your desktop wallpaper, plus a **Glass** live-wallpaper preview backdrop alongside **Light**, **Dark**, **Dock** (side-by-side scale check against the template), and **Grid** backdrops.
+**What you can do in Icon Studio (v1.1):**
+- Native macOS window & sidebars with Liquid Glass translucency, a native layered `Assets.car` app icon (macOS renders the OS-native squircle, corner highlights, shadow, and Light/Dark/Tinted modes automatically across Dock, Finder, and Spotlight), and **Glass**, **Light**, **Dark**, **Dock** (side-by-side scale check), and **Grid** preview backdrops.
 - Drag & drop one or many Icon Composer PNGs/TIFFs (or entire folders), or paste from clipboard (`⌘V`).
 - Live **Result**, **Compare** (Before/After), and **Shadow** inspection modes.
 - Auto-loads templates from `_templates/` (including **Auto Match Light / Dark** by filename) or any custom `.icns`/`.png` template.
@@ -54,7 +54,8 @@ Use a specific template and write PNG only:
 Run `./icon-shadow.sh --help` for all flags (`--template`, `--output`, `--split-folders`, `--png-only`, `--icns-only`, `--suffix`, `--fit`, `--shadow-opacity`, `--scale-adjust`, `--bit-depth`, `--no-16pt-boost`, `--force`).
 
 #### Requirements
-- macOS with Apple Command Line Tools (`swiftc`, `iconutil`). No virtualenvs, packages, or Xcode IDE required.
+- **Supported macOS versions:** macOS 26 (Tahoe) and later.
+- Apple Command Line Tools (`swiftc`, `iconutil`) — no virtualenvs, packages, or full Xcode IDE required.
 - Built artifacts live in `Icon Studio/build/` (gitignored). Rebuild anytime with `./"Icon Studio"/build.sh`.
 
 ---

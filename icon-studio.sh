@@ -13,7 +13,7 @@ needs_build=false
 if [[ ! -x "$BINARY" ]]; then
   needs_build=true
 else
-  for f in "$SRC_DIR"/*.swift "$RES_DIR/Info.plist" "$RES_DIR/AppIcon.icns"; do
+  for f in "$SRC_DIR"/*.swift "$SRC_DIR"/*.m "$RES_DIR/Info.plist" "$RES_DIR"/AppIcon-Foreground.png; do
     if [[ -f "$f" && "$f" -nt "$BINARY" ]]; then
       needs_build=true
       break

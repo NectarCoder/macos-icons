@@ -21,8 +21,10 @@ mkdir -p "$MACOS_DIR" "$APP_RES_DIR/Templates"
 
 echo "Building $APP_NAME (zero external dependencies)..."
 
+ARCH="$(uname -m)"
 SWIFTC_ARGS=(
   -O
+  -target "${ARCH}-apple-macosx26.0"
   -framework SwiftUI
   -framework AppKit
   -framework CoreGraphics
@@ -43,8 +45,26 @@ swiftc "${SWIFTC_ARGS[@]}" \
 
 cp "$RES_DIR/Info.plist" "$APP_BUNDLE/Contents/Info.plist"
 
-if [[ -f "$RES_DIR/AppIcon.icns" ]]; then
-  cp "$RES_DIR/AppIcon.icns" "$APP_RES_DIR/AppIcon.icns"
+# Remove any stale static .icns files so macOS renders the icon natively from Assets.car
+rm -f "$APP_RES_DIR"/AppIcon*.icns
+
+# Compile layered Assets.car from the raw foreground artwork so macOS itself renders
+# the OS-native squircle, Liquid Glass corner highlights, drop shadow, and Light/Dark/Tinted modes.
+if command -v clang >/dev/null 2>&1 \
+   && [[ -f "$SRC_DIR/BuildAssetCatalog.m" ]] \
+   && [[ -f "$RES_DIR/AppIcon-Foreground.png" ]]; then
+  CAR_TOOL="$BUILD_DIR/build-asset-catalog"
+  if [[ ! -x "$CAR_TOOL" || "$SRC_DIR/BuildAssetCatalog.m" -nt "$CAR_TOOL" ]]; then
+    clang -O2 -fobjc-arc \
+      -framework Foundation \
+      -framework CoreGraphics \
+      -framework ImageIO \
+      "$SRC_DIR/BuildAssetCatalog.m" \
+      -o "$CAR_TOOL"
+  fi
+  "$CAR_TOOL" \
+    "$RES_DIR/AppIcon-Foreground.png" \
+    "$APP_RES_DIR/Assets.car"
 fi
 
 # Bundle templates from Resources/Templates/ and _templates/ as standalone fallback
@@ -64,4 +84,5 @@ if command -v codesign >/dev/null 2>&1; then
   codesign --force --deep --sign - "$APP_BUNDLE" >/dev/null 2>&1 || true
 fi
 
+touch "$APP_BUNDLE"
 echo "Built: $APP_BUNDLE"
